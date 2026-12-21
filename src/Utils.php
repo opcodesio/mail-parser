@@ -65,7 +65,7 @@ class Utils
         $decodedHeaders = [];
 
         foreach ($headers as $key => $value) {
-            if (str_starts_with($value, '=?')) {
+            if (str_contains($value, '=?')) {
                 $decodedHeaders[$key] = self::decodeHeader($value);
             } else {
                 $decodedHeaders[$key] = $value;
@@ -77,22 +77,13 @@ class Utils
 
     public static function decodeHeader(string $header): string
     {
-        if (preg_match_all('/=\?([^?]+)\?([BQ])\?([^?]+)\?=/i', $header, $matches, PREG_SET_ORDER)) {
-            foreach ($matches as $match) {
-                $encoding = $match[1];
-                $type = $match[2];
-                $data = $match[3];
-
-                if ($type === 'B') {
-                    $decoded = base64_decode($data);
-                } else {
-                    $decoded = quoted_printable_decode($data);
-                }
-
-                $header = str_replace($match[0], $decoded, $header);
+        return preg_replace_callback('/=\?([^?]+)\?([BQ])\?([^?]+)\?=/i', static function (array $match) {
+            if (strtoupper($match[2]) === 'B') {
+                return base64_decode($match[3]);
             }
-        }
 
-        return $header;
+            // Only literal underscores represent spaces in Q-encoded words.
+            return quoted_printable_decode(str_replace('_', ' ', $match[3]));
+        }, $header) ?? $header;
     }
 }
