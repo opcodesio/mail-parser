@@ -463,3 +463,14 @@ EOF;
         ->and($message->getAttachments()[0]->getContent())
             ->toBe("\x0\x1\x2\r\n\r\r\n\n\xFD\xFE\xFF");
 });
+
+it('decodes MIME words in subjects without changing plain text', function (string $subject, string $expected) {
+    $message = Message::fromString("From: alice@example.test\r\nSubject: $subject\r\nContent-Type: text/plain\r\n\r\nbody");
+
+    expect($message->getSubject())->toBe($expected);
+})->with([
+    ['=?UTF-8?b?5pel5pys?=', '日本'],
+    ['=?UTF-8?Q?two_words=5Fhere?=', 'two words_here'],
+    ['Re: =?UTF-8?B?5pel5pys?=', 'Re: 日本'],
+    ['plain_text', 'plain_text'],
+]);
